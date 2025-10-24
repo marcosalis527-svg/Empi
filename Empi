@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empi - Videos</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0b0b1a;color:#fff;overflow-x:hidden;}
+header{
+    display:flex;align-items:center;padding:15px;font-size:36px;font-weight:bold;
+    background:linear-gradient(90deg,#6a0dad,#ff1493,#00ced1);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.page{display:none;padding:10px;height:calc(100vh-70px);overflow-y:auto;box-sizing:border-box;}
+.active{display:block;}
+.video-card{
+    background:rgba(20,20,40,0.85);border-radius:15px;margin-bottom:15px;padding:10px;
+    position:relative;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;
+}
+.video-card:hover{
+    transform:translateY(-5px);
+    box-shadow:0 10px 20px rgba(255,105,180,0.4),0 10px 30px rgba(138,43,226,0.4);
+}
+.video-card video{width:100%;max-width:400px;max-height:250px;object-fit:cover;border-radius:12px;}
+.video-card h3{margin:8px 0 0 0;font-size:16px;}
+.video-card p{font-size:14px;color:#ccc;margin:4px 0 0 0;}
+.video-card .menu-btn{position:absolute;top:8px;right:8px;background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;}
+.video-card .menu-btn:hover{color:#ff1493;}
+.video-card .like-btn,.video-card .comment-btn{margin-right:10px;font-size:20px;cursor:pointer;}
+#noVideos{text-align:center;color:#ffccff;margin-top:20px;font-weight:bold;}
+.bottom-bar{
+    position: fixed;bottom: 0;width: 100%;background: rgba(20,20,40,0.95);
+    display: flex;justify-content: space-around;align-items: center;height: 70px; 
+    border-top: 1px solid #ff1493;box-sizing: border-box;
+}
+.bottom-bar button{
+    background:none;border:none;color:#fff;font-size:28px;cursor:pointer;
+}
+.bottom-bar button:hover{color:#ff6a00;}
+.add-btn{
+    background: #8a2be2; /* morado sólido */
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    font-size: 36px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    top: -20px;
+    box-shadow: 0 0 15px rgba(138,43,226,0.6);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+}
+.add-btn:hover{
+    background: #7a1ed0;
+}
+input[type="file"], input[type="text"], textarea{
+    width:100%;margin-top:10px;padding:10px;border-radius:10px;
+    background:rgba(28,28,46,0.8);color:#fff;border:none;
+}
+textarea{resize:vertical;height:60px;}
+#commentModal{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    background:rgba(0,0,0,0.95);display:none;justify-content:center;align-items:center;
+    flex-direction:column;overflow:auto;padding:20px;z-index:1000;
+}
+#commentModal .close-btn{
+    position:absolute;top:20px;right:20px;font-size:36px;color:#fff;background:transparent;border:none;cursor:pointer;
+}
+.comment-box{margin-top:10px;width:100%;display:flex;}
+.comment-box input{flex:1;margin-right:10px;padding:10px;border-radius:10px;border:none;background:rgba(28,28,46,0.8);color:#fff;}
+.comment-box button{padding:10px 15px;border:none;border-radius:10px;background:#8a2be2;color:#fff;cursor:pointer;}
+.comment-list{margin-top:15px;width:100%;}
+.comment-list p{background:rgba(40,40,60,0.9);padding:8px;border-radius:8px;margin-bottom:5px;font-size:14px;}
+#fullScreenModal{
+    display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+    background:#000;overflow-y:scroll;scroll-snap-type:y mandatory;z-index:10000;
+}
+.fullVideoContainer{
+    height:100vh;scroll-snap-align:start;position:relative;
+}
+.fullVideoContainer video{width:100%;height:100%;object-fit:cover;}
+.video-buttons{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:15px;
+}
+.video-buttons div{font-size:32px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<header>Empi</header>
+
+<div id="videosPage" class="page active">
+    <h2>Mis Videos</h2>
+    <div id="videoList"><div id="noVideos">No hay ningún video</div></div>
+</div>
+
+<div id="addPage" class="page">
+    <h2>Agregar Video</h2>
+    <input type="file" id="fileInput" accept="video/*"><br>
+    <input type="text" id="tituloInput" placeholder="Título opcional"><br>
+    <textarea id="descInput" placeholder="Descripción opcional"></textarea><br>
+    <button onclick="subirVideo()" style="width:100%;padding:10px;margin-top:10px;background:#8a2be2;color:#fff;border:none;border-radius:10px;font-size:16px;cursor:pointer;">Agregar</button>
+</div>
+
+<div id="novedadesPage" class="page">
+    <h2>Novedades</h2>
+    <ul id="novedadesList"></ul>
+</div>
+
+<div id="commentModal">
+    <button class="close-btn" onclick="cerrarCommentModal()">×</button>
+    <h3>Comentarios</h3>
+    <div class="comment-list" id="commentList"></div>
+    <div class="comment-box">
+        <input type="text" id="commentInput" placeholder="Escribe un comentario">
+        <button onclick="agregarComentario()">Enviar</button>
+    </div>
+    <button onclick="cerrarCommentModal()" style="margin-top:10px;padding:10px;width:100%;border:none;border-radius:10px;background:#ff1493;color:#fff;cursor:pointer;font-size:16px;">Salir</button>
+</div>
+
+<div id="fullScreenModal"></div>
+
+<div class="bottom-bar">
+    <button onclick="mostrarPagina('videosPage')">🎬</button>
+    <button class="add-btn" onclick="mostrarPagina('addPage')">＋</button>
+    <button onclick="mostrarPagina('novedadesPage')">📰</button>
+</div>
+
+<script>
+let db;
+let currentCommentVideo=null;
+let currentPlayingVideo = null;
+let fullScreenModal = document.getElementById('fullScreenModal');
+let fullVideos = [];
+
+// Inicializar IndexedDB
+function initDB(){
+    const request=indexedDB.open("EmpiDB",1);
+    request.onupgradeneeded=function(e){
+        db=e.target.result;
+        if(!db.objectStoreNames.contains("videos")){
+            db.createObjectStore("videos",{keyPath:"id",autoIncrement:true});
+        }
+    };
+    request.onsuccess=function(e){
+        db=e.target.result;
+        cargarVideos();
+    };
+}
+
+// Mostrar página
+function mostrarPagina(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+// Subir video
+function subirVideo(){
+    const file=document.getElementById('fileInput').files[0];
+    if(!file){alert('Selecciona un video'); return;}
+    const reader=new FileReader();
+    reader.onload=function(e){
+        const video={nombre:file.name,dataURL:e.target.result,titulo:document.getElementById('tituloInput').value,descripcion:document.getElementById('descInput').value,liked:false,comments:[]};
+        const tx=db.transaction("videos","readwrite").objectStore("videos").add(video);
+        tx.onsuccess=function(){document.getElementById('fileInput').value='';document.getElementById('tituloInput').value='';document.getElementById('descInput').value='';mostrarPagina('videosPage');cargarVideos();}
+    }
+    reader.readAsDataURL(file);
+}
+
+// Cargar videos
+function cargarVideos(){
+    const store=db.transaction("videos","readonly").objectStore("videos");
+    store.getAll().onsuccess=function(e){
+        const videos=e.target.result;
+        const videoList=document.getElementById('videoList');
+        const novedades=document.getElementById('novedadesList');
+        videoList.innerHTML='';novedades.innerHTML='';
+        if(videos.length===0){videoList.innerHTML='<div id="noVideos">No hay ningún video</div>';}
+        videos.forEach(v=>agregarVideoCard(v,videoList,novedades));
+    }
+}
+
+// Crear tarjeta
+function agregarVideoCard(video,videoList,novedades){
+    const card=document.createElement('div'); card.className='video-card';
+    const likeText=video.liked?'❤️':'🤍';
+    card.innerHTML=`<video src="${video.dataURL}" controls></video>
+        <h3>${video.titulo||video.nombre}</h3>
+        ${video.descripcion?`<p>${video.descripcion}</p>`:''}
+        <div><span class="like-btn" onclick="toggleLike(event,${video.id})">${likeText}</span>
+        <span class="comment-btn" onclick="abrirComment(event,${video.id})">💬</span></div>
+        <button class="menu-btn" onclick="borrarVideo(event,${video.id})">⋮</button>`;
+    
+    videoList.appendChild(card);
+    const videoEl = card.querySelector('video');
+    videoEl.addEventListener('play',()=>{if(currentPlayingVideo && currentPlayingVideo!==videoEl) currentPlayingVideo.pause(); currentPlayingVideo=videoEl;});
+    videoEl.addEventListener('click',()=>{abrirFullScreen(video.id);});
+
+    novedades.appendChild(Object.assign(document.createElement('li'),{textContent:video.titulo||video.nombre}));
+}
+
+// Like
+function toggleLike(e,id){e.stopPropagation();const store=db.transaction("videos","readwrite").objectStore("videos");store.get(id).onsuccess=function(ev){let v=ev.target.result;v.liked=!v.liked;store.put(v);e.target.textContent=v.liked?'❤️':'🤍';};}
+
+// Borrar
+function borrarVideo(e,id){e.stopPropagation();if(!confirm('¿Quieres borrar este video?')) return;const store=db.transaction("videos","readwrite").objectStore("videos");store.delete(id);e.target.parentElement.remove();}
+
+// Comentarios
+function abrirComment(e,id){e.stopPropagation();currentCommentVideo=id;document.getElementById('commentModal').style.display='flex';cargarComments(id);}
+function cerrarCommentModal(){document.getElementById('commentModal').style.display='none';currentCommentVideo=null;document.getElementById('commentInput').value='';}
+function cargarComments(id){const store=db.transaction("videos","readonly").objectStore("videos");store.get(id).onsuccess=function(e){const v=e.target.result;const list=document.getElementById('commentList');list.innerHTML='';if(!v) return;v.comments.forEach(c=>{list.appendChild(Object.assign(document.createElement('p'),{textContent:c}));});}}
+function agregarComentario(){const text=document.getElementById('commentInput').value.trim();if(!text)return;const store=db.transaction("videos","readwrite").objectStore("videos");store.get(currentCommentVideo).onsuccess=function(e){const v=e.target.result;v.comments.push(text);store.put(v);cargarComments(currentCommentVideo);document.getElementById('commentInput').value='';}}
+
+// Fullscreen TikTok-style
+function abrirFullScreen(startId){
+    const store=db.transaction("videos","readonly").objectStore("videos");
+    store.getAll().onsuccess=function(e){
+        fullVideos = e.target.result.sort(()=>Math.random()-0.5);
+        fullScreenModal.innerHTML='';
+        fullScreenModal.style.display='block';
+        fullVideos.forEach(video=>{
+            const container=document.createElement('div'); container.className='fullVideoContainer';
+            const vid=document.createElement('video'); vid.src=video.dataURL; vid.loop=true; vid.autoplay=video.id===startId;
+            vid.addEventListener('play',()=>{if(currentPlayingVideo && currentPlayingVideo!==vid) currentPlayingVideo.pause(); currentPlayingVideo=vid;});
+            const btns=document.createElement('div'); btns.className='video-buttons';
+            const likeBtn=document.createElement('div'); likeBtn.textContent=video.liked?'❤️':'🤍'; likeBtn.onclick=()=>{video.liked=!video.liked;likeBtn.textContent=video.liked?'❤️':'🤍';db.transaction("videos","readwrite").objectStore("videos").put(video);};
+            const commentBtn=document.createElement('div'); commentBtn.textContent='💬'; commentBtn.onclick = ()=>abrirCommentModalVideo(video);
+            btns.appendChild(likeBtn); btns.appendChild(commentBtn);
+            container.appendChild(vid); container.appendChild(btns);
+            fullScreenModal.appendChild(container);
+        });
+        const idx=fullVideos.findIndex(v=>v.id===startId);
+        fullScreenModal.scrollTo({top:idx*window.innerHeight,behavior:'instant'});
+    }
+}
+
+function cerrarFullScreen(){fullScreenModal.querySelectorAll('video').forEach(v=>v.pause()); fullScreenModal.style.display='none';}
+function abrirCommentModalVideo(video){currentCommentVideo=video.id;document.getElementById('commentModal').style.display='flex';cargarComments(video.id);}
+
+window.onload=initDB;
+</script>
+</body>
+</html>
